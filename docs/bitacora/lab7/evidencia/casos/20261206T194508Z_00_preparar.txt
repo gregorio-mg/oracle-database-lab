@@ -1,0 +1,154 @@
+== EVIDENCIA alumno=E046 hora=2026-12-06T19:45:09Z origen=t6/00_preparar
+== EVIDENCIA contenedor=435daffaaa01 dbid=1509902213 arranque=2026-12-06T19:37:31 scn=12719028
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF
+== 1 · Comprobaciones y limpieza de lo que dejaron los casos ==
+
+PL/SQL procedure successfully completed.
+
+PL/SQL procedure successfully completed.
+
+SYS@FREE> PROMPT == 2 · El banco: copia de TiendaSur en el esquema T6 ==
+== 2 · El banco: copia de TiendaSur en el esquema T6 ==
+SYS@FREE> CREATE TABLESPACE tbs_t6 DATAFILE '/opt/oracle/oradata/FREE/FREEPDB1/tbs_t6_01.dbf'
+  2    SIZE 200M AUTOEXTEND ON NEXT 50M MAXSIZE 1G;
+
+Tablespace created.
+
+SYS@FREE> CREATE USER t6 NO AUTHENTICATION DEFAULT TABLESPACE tbs_t6 QUOTA UNLIMITED ON tbs_t6;
+
+User created.
+
+SYS@FREE> SET ECHO OFF
+       c.fecha_alta
+       *
+ERROR at line 5:
+ORA-00904: "C"."FECHA_ALTA": invalid identifier
+Help: https://docs.oracle.com/error-help/db/ora-00904/
+
+Table created.
+
+ALTER TABLE t6.cliente ADD CONSTRAINT pk_t6_cliente PRIMARY KEY (id_cliente)
+*
+ERROR at line 1:
+ORA-00942: table or view "T6"."CLIENTE" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+Table altered.
+
+ALTER TABLE t6.pedido  ADD CONSTRAINT fk_t6_ped_cli FOREIGN KEY (id_cliente) REFERENCES t6.cliente
+                                                                                           *
+ERROR at line 1:
+ORA-00942: table or view "SYS"."CLIENTE" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+Index created.
+
+Index created.
+
+Index created.
+
+Index created.
+
+CREATE INDEX t6.ix_t6_cli_ciudad  ON t6.cliente (ciudad)
+                                        *
+ERROR at line 1:
+ORA-00942: table or view "T6"."CLIENTE" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+CREATE INDEX t6.ix_t6_cli_email   ON t6.cliente (email)
+                                        *
+ERROR at line 1:
+ORA-00942: table or view "T6"."CLIENTE" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+Table created.
+
+Table created.
+
+== 3 · La aplicación: el paquete T6.APP (la tienda web) ==
+
+Package created.
+
+Package body created.
+
+No errors.
+== 4 · La cuenta de la aplicación (T6_APP): ejecuta la tienda y puede ver sus propios planes ==
+
+User created.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+GRANT SELECT ON t6.cliente TO t6_app
+                   *
+ERROR at line 1:
+ORA-00942: table or view "T6"."CLIENTE" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+Grant succeeded.
+
+== 5 · Estadísticas «ingenuas» (sin histogramas) y una shared pool limpia ==
+BEGIN
+*
+ERROR at line 1:
+ORA-20000: Unable to analyze TABLE "T6"."CLIENTE", insufficient privileges or does not exist
+ORA-06512: at "SYS.DBMS_STATS", line 45301
+ORA-06512: at "SYS.DBMS_STATS", line 44664
+ORA-06512: at "SYS.DBMS_STATS", line 44823
+ORA-06512: at "SYS.DBMS_STATS", line 45282
+ORA-06512: at line 2
+
+System altered.
+
+== 6 · Resultado ==
+
+TABLE_NAME           NUM_ROWS     BLOCKS LAST_ANALYZED
+------------------ ---------- ---------- -------------------
+APP_LOG
+LINEA_BASE
+PEDIDO                1000000       5049 2026-12-06 19:44:27
+
+3 rows selected.
+
+INDEX_NAME           TABLE_NAME             BLEVEL LEAF_BLOCKS DISTINCT_KEYS CLUSTERING_FACTOR
+-------------------- ------------------ ---------- ----------- ------------- -----------------
+IX_T6_PED_CLIENTE    PEDIDO                      2        2204        100000           1000000
+IX_T6_PED_CP         PEDIDO                      2        2370             1              4961
+IX_T6_PED_ESTADO     PEDIDO                      2        1812             2              9428
+IX_T6_PED_FECHA      PEDIDO                      2        2653           730           1000000
+PK_T6_PEDIDO         PEDIDO                      2        2088       1000000              4961
+
+5 rows selected.
+
+RESULTADO
+--------------------------------------------------------------------------------------------------------------
+OK    Banco T6 listo: T6 y T6_APP creados
+
+1 row selected.
+

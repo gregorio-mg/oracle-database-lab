@@ -1,0 +1,5 @@
+== EVIDENCIA alumno=E046 hora=2026-12-06T23:38:33Z origen=t6/C21_provocar
+== EVIDENCIA contenedor=435daffaaa01 dbid=1509902213 arranque=2026-12-06T19:37:31 scn=12790865
+   carga C21_V1: 1 sesiones de la aplicación durante 10 s ...
+   carga C21_V1 terminada
+La búsqueda V1 está en la caché: SQL_ID 0dbx7196jdajy, 2121 ejecuciones, 4988 lecturas cada una

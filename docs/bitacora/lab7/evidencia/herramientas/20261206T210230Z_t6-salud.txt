@@ -1,0 +1,43 @@
+== EVIDENCIA alumno=E046 hora=2026-12-06T21:02:30Z origen=t6/salud
+== EVIDENCIA contenedor=435daffaaa01 dbid=1509902213 arranque=2026-12-06T19:37:31 scn=12729276
+== 1 · Carga frente a capacidad: AAS por minuto (V$CON_SYSMETRIC_HISTORY) y CPU_COUNT ==
+
+MINUT        AAS
+----- ----------
+20:57       5.72
+20:58       1.17
+20:59          0
+21:00        .07
+21:01          0
+
+SEMAFORO
+----------------------------------------------------------------------------------------------------
+ROJO     AAS máximo 5.7 > CPU_COUNT 2: hay cola (trabajo esperando CPU o recursos)
+== 2 · En qué se va el tiempo (ASH, muestras de 1 s de sesiones activas de esta PDB) ==
+
+WAIT_CLASS     EVENTO                                     MUESTRAS    PCT
+-------------- ---------------------------------------- ---------- ------
+CPU            ON CPU                                          108   84.4
+User I/O       direct path write                                 7    5.5
+User I/O       Data file init write                              4    3.1
+Scheduler      resmgr:cpu quantum                                4    3.1
+Commit         log file sync                                     2    1.6
+Other          enq: CR - block range reuse ckpt                  1    0.8
+== 3 · Quién lo consume: SQL_ID y módulo con más muestras ==
+
+SQL_ID        MODULE           ACTION           MUESTRAS    PCT TEXTO
+------------- ---------------- -------------- ---------- ------ --------------------------------------------
+1sn1a6j3ygm4g tienda_web       C01_N2                 80   65.0
+gv5ak281vfvsa sqlplus@435daffa                         5    4.1
+              aa01 (TNS V1-V3)
+
+c1swnp4n3x974 sqlplus@435daffa                         3    2.4
+              aa01 (TNS V1-V3)
+
+3f3pt3zvwxv2j sqlplus@435daffa                         3    2.4
+              aa01 (TNS V1-V3)
+
+3g1848kc8ku6r sqlplus@435daffa                         3    2.4
+              aa01 (TNS V1-V3)
+
+-- Siguiente paso: con el SQL_ID de arriba, «t6 plan SQL_ID» (playbook PB-2). Con esperas de una sola clase, PB-1 rama 2.

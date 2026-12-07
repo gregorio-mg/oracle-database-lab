@@ -1,0 +1,46 @@
+== EVIDENCIA alumno=E046 hora=2026-12-06T23:57:23Z origen=t6/estad
+== EVIDENCIA contenedor=435daffaaa01 dbid=1509902213 arranque=2026-12-06T19:37:31 scn=12801887
+== 1 · Estadísticas de la tabla T6.CLIENTE ==
+
+TABLE_NAME           NUM_ROWS     BLOCKS AVG_ROW_LEN LAST_ANALYZED       STALE LOCKED
+------------------ ---------- ---------- ----------- ------------------- ----- ------
+CLIENTE                100000       1248          83 2026-12-06 23:57:17 NO
+== 2 · Cambios desde la última recogida (DBA_TAB_MODIFICATIONS; obsoleta si pasan del 10 %) ==
+== 3 · Columnas: lo que sabe el optimizador de cada una ==
+
+COLUMN_NAME                    NUM_DISTINCT  NUM_NULLS   DENSITY    BUCKETS HISTOGRAM       LAST_ANALYZED
+------------------------------ ------------ ---------- --------- ---------- --------------- -------------------
+APELLIDOS                             10000      90000  0.000100          1 NONE            2026-12-06 23:57:17
+CIUDAD                                 2000          0  0.000500          1 NONE            2026-12-06 23:57:17
+COMUNIDAD                                17          0  0.058824          1 NONE            2026-12-06 23:57:17
+DNI                                   99296          0  0.000010          1 NONE            2026-12-06 23:57:17
+EMAIL                                 98984          0  0.000010          1 NONE            2026-12-06 23:57:17
+FECHA_ALTA                                1          0  1.000000          1 NONE            2026-12-06 23:57:17
+ID_CLIENTE                           100000          0  0.000010          1 NONE            2026-12-06 23:57:17
+NOMBRE                                99688          0  0.000010          1 NONE            2026-12-06 23:57:17
+PAIS                                      1          0  1.000000          1 NONE            2026-12-06 23:57:17
+== 4 · Extensiones (grupos de columnas y expresiones) ==
+== 5 · Estadísticas PENDIENTES (recogidas con PUBLISH = FALSE, aún sin publicar) ==
+== 6 · Historial: versiones anteriores que se pueden restaurar ==
+
+CUANDO
+-------------------
+2026-12-06 23:57:17
+2026-12-06 21:25:36
+2026-12-06 21:25:29
+2026-12-06 21:17:34
+== 7 · Preferencias que usará la próxima recogida ==
+
+PREFERENCIA
+-------------
+VALOR
+----------------------------------------------------------------------------------------------------------------------------------
+PUBLISH
+TRUE
+
+METHOD_OPT
+FOR ALL COLUMNS SIZE 1
+
+STALE_PERCENT
+10
+
