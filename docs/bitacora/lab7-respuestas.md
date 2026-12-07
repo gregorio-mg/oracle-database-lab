@@ -1,79 +1,98 @@
 # Laboratorio 7 · Respuestas · E046
 
-<!--
-CÓMO SE RELLENA
-- Copia este archivo como docs/bitacora/lab7-respuestas.md y pon tu código en el título.
-- Responde con TUS números: cada respuesta cita el archivo de evidencia de donde sale (docs/bitacora/lab7/evidencia/...).
-  Una cifra sin evidencia no puntúa. Las cifras del PPTX son de referencia: las tuyas serán parecidas, no iguales.
-- 3 a 6 líneas por pregunta. No pegues salidas enteras: el archivo de evidencia ya las tiene.
-- No borres los títulos: scripts/lab7/09-verificacion-final.sh comprueba que están todos.
--->
-
 ## Parte B · C01 · Más sesiones no es más rendimiento
-1. ¿Cuántas llamadas por segundo y qué p95 tuviste con 1, 2 y 8 sesiones? ¿Qué número de sesiones recomiendas y por qué?
-2. ¿Qué evento domina con 8 sesiones y qué significa en Oracle Free?
-3. Comprueba la ley de Little (N = X · R) con tus tres medidas.
+1. **Llamadas/s y p95 con 1, 2 y 8 sesiones; recomendación:** Con 1 sesión (`C01_N1`) obtuve **1,8 llamadas/s** y **p95 = 632,2 ms** (`p50 = 453,8 ms`); con 8 sesiones (`C01_N8`) el throughput apenas subió a **3,8 llamadas/s** mientras la latencia se disparó a **p95 = 2725,5 ms** (`p50 = 1888,8 ms`) (`docs/bitacora/lab7/evidencia/casos/20261206T205728Z_C01_entender.txt`). Al dimensionar el pool a **2 sesiones** (`C01_N2`), mantuve casi la misma capacidad (**3,4 llamadas/s**) reduciendo la cola a **p95 = 933 ms** (`docs/bitacora/lab7/evidencia/casos/20261206T205818Z_C01_validar.txt`). Recomiendo **2 sesiones** (igual a `CPU_COUNT = 2`), porque evita la contención de CPU sin sacrificar rendimiento.
+2. **Evento dominante con 8 sesiones en Oracle Free:** En `C01_N8` el AAS subió a **7,3** (muy por encima de `CPU_COUNT = 2`) y el evento dominante fue **`resmgr:cpu quantum`** con **220 muestras (67,5 %)** frente a **106 muestras (32,5 %)** en `ON CPU` (`docs/bitacora/lab7/evidencia/casos/20261206T205731Z_C01_diagnosticar.txt`). En Oracle Database Free, el Resource Manager limita la instancia a 2 hilos de CPU: cualquier exceso de sesiones concurrentes espera su cuanto de planificación en cola.
+3. **Comprobación de la ley de Little ($N = X \cdot R$):**
+   - **1 sesión (`C01_N1`):** $X = 1{,}8\text{ llam/s}$, $R \approx 0{,}454\text{ s}$ (`p50 = 453,8 ms`) $\Rightarrow N = 1{,}8 \times 0{,}454 = \mathbf{0{,}82}$ sesiones activas (coherente con `AAS = 0,9` en `20261206T205731Z_C01_diagnosticar.txt`).
+   - **8 sesiones (`C01_N8`):** $X = 3{,}8\text{ llam/s}$, $R \approx 1{,}889\text{ s}$ (`p50 = 1888,8 ms`) $\Rightarrow N = 3{,}8 \times 1{,}889 = \mathbf{7{,}18}$ sesiones activas (coherente con `AAS = 7,3`).
+   - **2 sesiones (`C01_N2`):** con $X = 3{,}4\text{ llam/s}$ y $N \le 2$, el tiempo medio de respuesta baja a $R \approx 2 / 3{,}4 \approx \mathbf{0{,}588\text{ s}}$, eliminando la espera en cola (`20261206T205818Z_C01_validar.txt`).
 
 ## Parte C · C03 · Literales y análisis completos
-1. Análisis completos y tiempo con literales, con variables de enlace y con CURSOR_SHARING = FORCE (tus cifras).
-2. ¿Por qué FORCE es un puente y no la solución? ¿Qué ve el DBA en V$SQL que lo delata (FORCE_MATCHING_SIGNATURE)?
+1. **Análisis completos y tiempo en las tres modalidades (5.000 fichas):**
+   - **Literales (`LITERAL`):** **5.066 hard parses** y **8.900 ms** totales (**1,78 ms/ficha**) (`docs/bitacora/lab7/evidencia/casos/20261206T212043Z_C03_solucionar.txt`).
+   - **Variables de enlace (`BIND`):** **28 hard parses** y **490 ms** totales (**0,098 ms/ficha**, mejora de ~18x) (`docs/bitacora/lab7/evidencia/casos/20261206T212043Z_C03_solucionar.txt`).
+   - **`CURSOR_SHARING = FORCE` (`FORCE`):** **28 hard parses** y **970 ms** totales (**0,194 ms/ficha**) (`docs/bitacora/lab7/evidencia/casos/20261206T212053Z_C03_observar.txt`).
+2. **Por qué `FORCE` es un puente y qué lo delata en `V$SQL`:** `CURSOR_SHARING = FORCE` reescribe **todos** los literales a variables de sistema (`:"SYS_B_0"`, como se ve en `SQL_ID = bba34k3qhx6j7`), incluso los que aportan selectividad real en columnas asimétricas con histogramas, y añade sobrecarga de sustitución (`0,194 ms` frente a `0,098 ms` con bind nativo). En `V$SQL` se detecta porque miles de cursores distintos (`SQL_ID` diferentes con `EXECUTIONS = 1`) comparten exactamente el mismo **`FORCE_MATCHING_SIGNATURE`** (`docs/bitacora/lab7/evidencia/casos/20261206T212053Z_C03_observar.txt`).
 
 ## Parte C · C04 · El informe que se desborda a TEMP
-1. Bloques de TEMP, tipo de pasada y tiempo del informe antes y después. ¿Qué hacía el disparador de logon?
-2. ¿Por qué el TOP 100 cabe en memoria y el informe completo no?
+1. **Bloques de TEMP, pasada, tiempo y efecto del trigger:** Antes (`LEGADO`), el ranking completo de 1.000.000 de filas tardó **9.500 ms**, ejecutó una ordenación **`1 PASS`** (`MB_OPTIMO = 48,1 MB` frente a `KB_USADOS = 984 KB`) y escribió/leyó **5.468 bloques de TEMP (43,0 MB)** (`docs/bitacora/lab7/evidencia/casos/20261206T212217Z_C04_diagnosticar.txt`). El disparador `T6.C04_LEGADO` (`AFTER LOGON ON t6_inf.SCHEMA`) forzaba `workarea_size_policy = MANUAL` y `sort_area_size = 1048576` (1 MB), ignorando la PGA automática. Tras eliminar el trigger (`AUTO_COMPLETO`), el tiempo bajó a **1.690 ms** con **0 bloques de TEMP** (`OPTIMAL` en memoria) (`docs/bitacora/lab7/evidencia/casos/20261206T212222Z_C04_solucionar.txt`).
+2. **Por qué el TOP 100 cabe en memoria y el completo no:** Con `FETCH FIRST 100 ROWS ONLY` (`AUTO_TOP100`, **210 ms** y **0 bloques de TEMP**), Oracle aplica un algoritmo de ordenación *Top-N* (`SORT ORDER BY STOPKEY`) que solo mantiene en memoria un montículo con las 100 mejores filas vistas hasta el momento en lugar de almacenar y ordenar el millón de filas completo (`docs/bitacora/lab7/evidencia/casos/20261206T212222Z_C04_solucionar.txt`).
 
 ## Parte D · C07 · EXPLAIN PLAN frente al plan real
-1. Copia el predicado que delata el problema en el plan real y explica de dónde sale.
-2. Lecturas y p95 de V1 y V2. ¿Por qué EXPLAIN PLAN no lo vio?
+1. **Predicado que delata el problema:** En el plan real (`SQL_ID = 0dbx7196jdajy`, `PHV = 2571571058`), la sección `Predicate Information` muestra: **`2 - filter(TO_NUMBER("CODIGO_POSTAL")=:B1)`** (`docs/bitacora/lab7/evidencia/casos/20261206T212431Z_C07_diagnosticar.txt`). Sale porque `CODIGO_POSTAL` es `VARCHAR2` en `T6.PEDIDO`, pero la aplicación (`BUSCAR_CP_V1`) le pasaba una variable bind de tipo `NUMBER` (`:B1 (NUMBER): 30038`), obligando a Oracle a aplicar `TO_NUMBER()` sobre la columna e invalidando el índice `IX_T6_PED_CP`.
+2. **Lecturas y p95 de V1 y V2; por qué `EXPLAIN PLAN` no lo vio:** V1 hacía **4.968 lecturas/búsqueda** (`TABLE ACCESS FULL`) con **p95 = 131,1 ms**; V2 (`BUSCAR_CP_V2`, con bind `VARCHAR2` y `access("CODIGO_POSTAL"=:B1)`) usa `INDEX RANGE SCAN` sobre `IX_T6_PED_CP` (`PHV = 2982358210`), bajando a **3 lecturas/búsqueda** y **p95 = 0,1 ms** (`docs/bitacora/lab7/evidencia/casos/20261206T212435Z_C07_validar.txt`). `EXPLAIN PLAN` no lo detectó porque no ejecuta ni realiza *bind peeking*: trata `:CP` como `VARCHAR2` sin conocer el tipo real enviado por el cliente (`docs/bitacora/lab7/evidencia/casos/20261206T212428Z_C07_entender.txt`).
 
 ## Parte D · C08 · E-Rows frente a A-Rows
-1. Estimación y filas reales antes y después del grupo de columnas. ¿En qué línea del plan se separan por primera vez?
-2. ¿Por qué el optimizador multiplicaba mal las dos selectividades?
+1. **Estimación y filas reales antes y después; línea de separación:** Antes del grupo de columnas (`SQL_ID = ac0qt2316arau`), la primera línea donde `E-Rows` diverge de `A-Rows` es la **operación 3 (`TABLE ACCESS BY INDEX ROWID BATCHED` sobre `CLIENTE` con `filter("C"."COMUNIDAD"='COM09')`)**, donde estimaba **E-Rows = 3** frente a **A-Rows = 50** (propagándose al join como `E-Rows = 29` frente a `A-Rows = 500`) (`docs/bitacora/lab7/evidencia/casos/20261206T212534Z_C08_diagnosticar.txt`). Tras crear la extensión `(CIUDAD, COMUNIDAD)` (`SYS_STUBJHRJ63BYYQ61EBQAQU2TM_`), la estimación pasó a **E-Rows = 50** en `CLIENTE` (**A-Rows = 50**) y **E-Rows = 496** en el join (**A-Rows = 500**) (`docs/bitacora/lab7/evidencia/casos/20261206T212537Z_C08_solucionar.txt`).
+2. **Por qué multiplicaba mal ambas selectividades:** Sin estadísticas extendidas, el optimizador asume independencia estadística entre columnas y multiplica sus selectividades individuales: $\frac{1}{2000} \times \frac{1}{17} = \frac{1}{34000}$ sobre 100.000 clientes ($\approx 2{,}94 \rightarrow 3$ filas), ignorando la dependencia funcional de que cada ciudad pertenece a una única comunidad autónoma.
 
 ## Parte E · C12 · Estadísticas obsoletas
-1. Filas según las estadísticas y reales; método de unión y lecturas antes y después.
-2. ¿Por qué la tarea automática no lo habría arreglado a tiempo? ¿Quién debe recoger y cuándo?
+1. **Filas estadísticas frente a reales; unión y lecturas antes y después:** Antes (`SQL_ID = ffmscb8dkfswk`), `T6.CARRITO` marcaba **`NUM_ROWS = 100`** (`STALE = YES`) frente a **200.100 filas reales** (`200.000` inserciones sin analizar), provocando un **`NESTED LOOPS`** con 200.000 accesos por `PK_T6_PEDIDO` y **212K lecturas (Buffers)** (`docs/bitacora/lab7/evidencia/casos/20261206T212646Z_C12_diagnosticar.txt`). Tras recoger estadísticas (`GATHER_TABLE_STATS`), el optimizador cambió a **`HASH JOIN`** (`PHV = 582079594`) reduciendo las lecturas a **5.648 Buffers** (`docs/bitacora/lab7/evidencia/casos/20261206T212651Z_C12_solucionar.txt`).
+2. **Por qué la tarea automática no lo arregló a tiempo y quién debe recoger:** La tarea automática de mantenimiento (`SYS_AUTO_STATS_JOB`) solo se ejecuta dentro de la ventana nocturna de mantenimiento, mientras que la carga masiva ocurrió durante el día dejando la tabla obsoleta (`> 10 %` de cambios) de inmediato. Debe recoger estadísticas **el propio proceso ETL/carga** inmediatamente después de insertar o truncar masivamente la tabla.
 
 ## Parte E · C13 · El ciclo de estadísticas con red
-1. Describe el ciclo que seguiste (pendientes, probar, publicar, restaurar, bloquear) con la vista que comprueba cada paso.
-2. ¿Qué error obtuviste al recoger sobre estadísticas bloqueadas y cómo se recoge si de verdad hace falta?
+1. **Ciclo seguido y vistas de comprobación:**
+   - **Pendientes (`PUBLISH = FALSE`):** `DBMS_STATS.SET_TABLE_PREFS('T6','PEDIDO','PUBLISH','FALSE')` y `GATHER_TABLE_STATS` con histograma en `ESTADO`; comprobado en **`DBA_TAB_PENDING_STATS`** (`pendientes: 1.000.000` filas frente a `publicadas` anteriores en `DBA_TAB_STATISTICS`) (`docs/bitacora/lab7/evidencia/casos/20261206T213029Z_C13_solucionar.txt`).
+   - **Probar en sesión:** `ALTER SESSION SET optimizer_use_pending_statistics = TRUE` y `EXPLAIN PLAN` (estimación exacta de **126.000 filas** para `estado = 'E'`) sin afectar al resto de usuarios (`20261206T213029Z_C13_solucionar.txt`).
+   - **Publicar y restaurar:** `DBMS_STATS.PUBLISH_PENDING_STATS` (verificado en `DBA_TAB_STATISTICS` y `DBA_TAB_STATS_HISTORY` con retención de **31 días**); ante una regresión, `DBMS_STATS.RESTORE_TABLE_STATS` revirtió al estado previo sin histograma (`DBA_TAB_COL_STATISTICS`) (`docs/bitacora/lab7/evidencia/casos/20261206T213101Z_C13_observar.txt`).
+2. **Error sobre estadísticas bloqueadas y cómo recoger si hace falta:** Al ejecutar `GATHER_TABLE_STATS` tras `LOCK_TABLE_STATS`, Oracle lanza **`ORA-20005: object statistics are locked (stattype = ALL)`** (`docs/bitacora/lab7/evidencia/casos/20261206T213101Z_C13_observar.txt`). Si es imprescindible recoger manteniendo el bloqueo, se pasa el parámetro **`force => TRUE`** en `DBMS_STATS.GATHER_TABLE_STATS` (o se desbloquea temporalmente con `UNLOCK_TABLE_STATS`).
 
 ## Parte E · C14 · El índice invisible
-1. Lecturas por apertura del panel antes y después. ¿Cómo probaste el índice sin que lo viera nadie más?
-2. Redo con el índice INVISIBLE y VISIBLE: ¿qué demuestra?
+1. **Lecturas antes y después; prueba aislada:** Antes (`PHV = 2571571058`), cada apertura del panel recorría todo `T6.PEDIDO` consumiendo **5.005 lecturas lógicas** (**41,2 ms**) (`docs/bitacora/lab7/evidencia/casos/20261206T214153Z_C14_entender.txt`). Tras crear `IX_T6_C14_PEND (estado, canal, fecha_pedido) INVISIBLE ONLINE` y hacerlo `VISIBLE`, las lecturas bajaron a **4 lecturas lógicas** por apertura (`docs/bitacora/lab7/evidencia/casos/20261206T214204Z_C14_validar.txt`). Se probó de forma aislada activando **`ALTER SESSION SET optimizer_use_invisible_indexes = TRUE`** solo en la sesión de prueba (`docs/bitacora/lab7/evidencia/casos/20261206T214202Z_C14_solucionar.txt`).
+2. **Redo con el índice INVISIBLE y VISIBLE:** Al actualizar 20.000 pedidos, el redo generado fue: **8.997 KB** sin el índice, **10.618 KB** con el índice `INVISIBLE` y **10.619 KB** con el índice `VISIBLE` (`docs/bitacora/lab7/evidencia/casos/20261206T214244Z_C14_observar.txt`). Demuestra que un índice `INVISIBLE` oculta el índice al optimizador, **pero mantiene exactamente el mismo coste de escritura y redo en cada DML** que uno visible.
 
 ## Parte F · C17 · INC-604 con AWR, ASH y ADDM
-1. SLI y SLO; p95 antes y después; instantáneas AWR que usaste.
-2. ¿Qué dijeron ASH, AWR y ADDM, y qué no podían decirte? ¿Cuál fue el ÚNICO cambio?
+1. **SLI, SLO, p95 antes/después e instantáneas AWR:** El SLI es la latencia p95 y el throughput de la búsqueda por código postal con el **SLO `p95 < 20 ms`**. En `C17_V1` (intervalo AWR **snapshots 47 → 48**), se atendieron **2.106 llamadas** con **p95 = 449,8 ms** (incumpliendo el SLO) y **4.989 lecturas/ejecución** (`docs/bitacora/lab7/evidencia/casos/20261206T232925Z_C17_entender.txt`, `20261206T232930Z_C17_diagnosticar.txt`). Tras pasar a `C17_V2`, con la misma carga se completaron **33.834 búsquedas** con **p95 = 0,3 ms** y **5 lecturas/ejecución** (`docs/bitacora/lab7/evidencia/casos/20261206T233139Z_C17_validar.txt`).
+2. **Qué dijeron ASH, AWR y ADDM, qué no podían decir y cuál fue el ÚNICO cambio:**
+   - **ASH** señaló que `SQL_ID = 0dbx7196jdajy` concentraba **237 muestras `ON CPU`** y **67 muestras `resmgr:cpu quantum`**; **AWR** confirmó **2.034 ejecuciones** con **4.989 `GETS_EJEC`** y **297,9 s** acumulados; y **ADDM** identificó `Top SQL Statements` (87,88 % de actividad) recomendando *SQL Tuning* (`docs/bitacora/lab7/evidencia/casos/20261206T232930Z_C17_diagnosticar.txt`).
+   - Ninguna de las tres herramientas podía cambiar por sí sola el código cliente ni adivinar la semántica del tipo de dato en la aplicación; el **ÚNICO cambio** fue que la web invocara `APP.BUSCAR_CP_V2(TO_CHAR(:cp))` pasando un bind **`VARCHAR2`** en lugar de `NUMBER` (`docs/bitacora/lab7/evidencia/casos/20261206T232932Z_C17_solucionar.txt`).
 
 ## Parte F · C18 · SQL Plan Management
-1. PLAN_HASH_VALUE y lecturas del lunes, del martes y con la línea base.
-2. ¿Qué hizo la evolución con el plan nuevo y por qué? ¿Qué queda pendiente para que no vuelva a pasar?
+1. **`PLAN_HASH_VALUE` y lecturas del lunes, martes y con SPM:**
+   - **Lunes (con histograma en `ESTADO`):** `PLAN_HASH_VALUE = 1767728868` (`INDEX RANGE SCAN` sobre `IX_T6_PED_ESTADO`) con **192 lecturas/ejecución** (`8,6 ms`) (`docs/bitacora/lab7/evidencia/casos/20261206T234422Z_C18_provocar.txt`).
+   - **Martes (recogida nocturna con `SIZE 1`, sin histograma):** `PLAN_HASH_VALUE = 2571571058` (`TABLE ACCESS FULL` sobre `PEDIDO`) con **4.968 lecturas/ejecución** (`40,7 ms`) (`docs/bitacora/lab7/evidencia/casos/20261206T234424Z_C18_entender.txt`).
+   - **Con línea base SPM (`SQL_PLAN_0a27u7nan424ba00b9863`, cargada desde AWR snapshots 53→54):** mantiene `PLAN_HASH_VALUE = 1767728868` con **155 lecturas/ejecución** (`8,9 ms`) pese a seguir sin histograma (`docs/bitacora/lab7/evidencia/casos/20261206T234431Z_C18_solucionar.txt`, `20261206T234433Z_C18_validar.txt`).
+2. **Qué hizo la evolución y qué queda pendiente:** Al capturar automáticamente el plan del martes (`SQL_PLAN_0a27u7nan424b95a18d93`, `ACCEPTED = NO`), `DBMS_SPM.EVOLVE_SQL_PLAN_BASELINE` ejecutó ambos planes y **rechazó el nuevo** porque su rendimiento verificado fue **0,11850 veces peor** que la línea base (`docs/bitacora/lab7/evidencia/casos/20261206T234441Z_C18_observar.txt`). Queda pendiente corregir la preferencia de tabla `METHOD_OPT` de `T6.PEDIDO` (quitando `FOR ALL COLUMNS SIZE 1` para conservar el histograma en `ESTADO`).
 
-## Parte G · Incidente 1 · INC-6NN
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+## Parte G · Incidente 1 · INC-605
+- **Síntoma (con números):** Tras una carga nocturna de **196.000 filas nuevas** en `T6.CESTA` (total **196.100 filas reales**), el informe de cestas abandonadas (`optimizer_adaptive_plans = FALSE`) se degradó al seguir planificando con **`NUM_ROWS = 100`** (`BLOCKS = 5`, `STALE_STATS = YES`) (`docs/bitacora/lab7/evidencia/incidentes/20261206T234809Z_INC-605_romper.txt`).
+- **Playbook y pasos seguidos (herramientas y vistas):** Playbook **PB-3 (El plan cambió)** y runbook **RB-2 (Estadísticas con red)**. Inspección con `t6 estad CESTA` y consulta de `DBA_TAB_STATISTICS` / `DBA_TAB_MODIFICATIONS` (`INSERTS = 196000`, `PCT_CAMBIO = 196000 %`, `STALE = YES`, `LOCKED = ALL`).
+- **Causa raíz:** Las estadísticas de `T6.CESTA` estaban **bloqueadas (`STATTYPE_LOCKED = ALL`)**. Por ello, ni la tarea automática nocturna ni un `GATHER_TABLE_STATS` estándar pudieron actualizarlas tras la carga masiva (fallan con `ORA-20005`), dejando `NUM_ROWS = 100` y forzando un `NESTED LOOPS` por `PK_T6_PEDIDO` 196.100 veces.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Siguiendo **RB-2**, desbloqueé la tabla, recogí como pendientes, validé el `HASH JOIN` en sesión antes de publicar y publiqué:
+  `EXEC DBMS_STATS.UNLOCK_TABLE_STATS('T6', 'CESTA');`
+  `EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'FALSE');`
+  `EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CESTA', method_opt => 'FOR ALL COLUMNS SIZE 1');`
+  (prueba con `optimizer_use_pending_statistics = TRUE` comprobando `HASH JOIN` sobre `196.100` filas)
+  `EXEC DBMS_STATS.PUBLISH_PENDING_STATS('T6', 'CESTA');`
+  `EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'TRUE');`
+- **Verificación (archivo de evidencia con todo OK):** `docs/bitacora/lab7/evidencia/incidentes/20261206T235006Z_INC-605_verificar.txt` (`OK Estadísticas de CESTA: 196100 filas frente a 196100 reales`, `OK El informe une con HASH JOIN`).
+- **Prevención (qué evitaría que se repita):** No dejar bloqueadas tablas transaccionales que reciben cargas nocturnas (o incluir explícitamente `DBMS_STATS.GATHER_TABLE_STATS(..., force => TRUE)` al final del job ETL que carga `T6.CESTA`).
 
-## Parte G · Incidente 2 · INC-6NN
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+## Parte G · Incidente 2 · INC-610
+- **Síntoma (con números):** Degradación simultánea en múltiples pantallas de `FREEPDB1` (como la búsqueda V2 por código postal) tras un cambio de configuración global (`docs/bitacora/lab7/evidencia/incidentes/20261206T235512Z_INC-610_romper.txt`).
+- **Playbook y pasos seguidos (herramientas y vistas):** Playbook **PB-3 (El plan cambió — causa común en toda la PDB)**. Comprobación con `t6 salud` y consulta de parámetros no por defecto en **`V$PARAMETER`** (`ISDEFAULT = 'FALSE'`) y **`PDB_SPFILE$`** en `FREEPDB1`.
+- **Causa raíz:** En `PDB_SPFILE$` de `FREEPDB1` estaba fijado **`optimizer_index_cost_adj = 2200`** (frente al valor por defecto `100`), multiplicando por 22 el coste estimado de cualquier acceso por índice y forzando recorridos completos (`TABLE ACCESS FULL`) en toda la PDB.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Restaurar el parámetro a nivel de PDB tanto en memoria como en el SPFILE de la PDB y limpiar los cursores afectados:
+  `ALTER SESSION SET CONTAINER = FREEPDB1;`
+  `ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH;`
+  `ALTER SYSTEM FLUSH SHARED_POOL;`
+- **Verificación (archivo de evidencia con todo OK):** `docs/bitacora/lab7/evidencia/incidentes/20261206T235645Z_INC-610_verificar.txt` (`OK optimizer_index_cost_adj de FREEPDB1 = 100`, `OK No queda el valor guardado en el SPFILE de la PDB`, `OK La V2 de la búsqueda vuelve a usar IX_T6_PED_CP`).
+- **Prevención (qué evitaría que se repita):** Controlar los cambios de `ALTER SYSTEM` en producción mediante revisión de cambios y auditoría, evitando modificar parámetros globales del optimizador (`optimizer_index_cost_adj`) como ajuste rápido.
 
-## Parte G · Incidente 3 · INC-6NN
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+## Parte G · Incidente 3 · INC-611
+- **Síntoma (con números):** El listado de pedidos filtrado por `ciudad = 'Ciudad0738'` y `comunidad = 'COM08'` elegía mal el método de unión porque subestimaba drásticamente los clientes coincidentes (~3 estimados frente a **50 reales**) (`docs/bitacora/lab7/evidencia/incidentes/20261206T235718Z_INC-611_romper.txt`).
+- **Playbook y pasos seguidos (herramientas y vistas):** Playbook **PB-2 (Una consulta va lenta — E-Rows frente a A-Rows)** y runbook **RB-2**. Revisión con `t6 estad CLIENTE` (`DBA_TAB_COL_STATISTICS` y `DBA_STAT_EXTENSIONS`), comprobando `CIUDAD` (`NUM_DISTINCT = 2000`, `DENSITY = 0,0005`), `COMUNIDAD` (`NUM_DISTINCT = 17`, `DENSITY = 0,058824`) y ausencia de extensiones.
+- **Causa raíz:** Falta de correlación estadística entre `CIUDAD` y `COMUNIDAD` en `T6.CLIENTE`. Al suponer independencia, el optimizador multiplicaba ambas densidades ($0{,}0005 \times 0{,}058824 \times 100.000 \approx 2{,}94$ clientes) en lugar de detectar los 50 clientes reales de `Ciudad0738 / COM08`.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Crear la extensión de grupo de columnas `(CIUDAD, COMUNIDAD)` (`SYS_STUBJHRJ63BYYQ61EBQAQU2TM_`) y recoger sus estadísticas siguiendo RB-2 (`PUBLISH = FALSE` $\rightarrow$ prueba $\rightarrow$ `PUBLISH_PENDING_STATS`):
+  `SELECT DBMS_STATS.CREATE_EXTENDED_STATS('T6', 'CLIENTE', '(ciudad, comunidad)') FROM dual;`
+  `EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CLIENTE', 'PUBLISH', 'FALSE');`
+  `EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CLIENTE', method_opt => 'FOR ALL COLUMNS SIZE 1 FOR COLUMNS (ciudad, comunidad) SIZE 254');`
+  `EXEC DBMS_STATS.PUBLISH_PENDING_STATS('T6', 'CLIENTE');`
+  `EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CLIENTE', 'PUBLISH', 'TRUE');`
+- **Verificación (archivo de evidencia con todo OK):** `docs/bitacora/lab7/evidencia/incidentes/20261206T235811Z_INC-611_verificar.txt` (`OK Clientes estimados en Ciudad0738 / COM08: 50 (reales 50)`, `OK Existe la extensión (CIUDAD, COMUNIDAD) con estadísticas`).
+- **Prevención (qué evitaría que se repita):** Mantener la extensión `(CIUDAD, COMUNIDAD)` creada en `T6.CLIENTE` y configurar `METHOD_OPT` para que las recogidas posteriores incluyan estadísticas sobre grupos de columnas (`FOR ALL COLUMNS SIZE AUTO` o mención explícita de la extensión).
 
 ## Parte H · Reflexión
-1. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.
-2. Un caso no evaluable (sin ★) que hayas hecho y qué aprendiste de él (opcional, cuenta para la certificación).
+1. **Cambio con mayor mejora por menos riesgo:** La corrección de la conversión implícita de tipo en **`C07` / `C17` (`BUSCAR_CP_V2`)**, pasando el código postal como `VARCHAR2` en lugar de `NUMBER`. Con un cambio mínimo y acotado a una sola consulta, redujo las lecturas lógicas de **4.989 a 5 por ejecución** (casi 1.000x menos I/O), bajó la latencia **p95 de 449,8 ms a 0,3 ms** y multiplicó el throughput de **2.106 a 33.834 búsquedas** sin añadir índices extra que penalicen las escrituras ni alterar parámetros globales de la PDB (`docs/bitacora/lab7/evidencia/casos/20261206T233139Z_C17_validar.txt`).
+2. **Caso adicional no evaluable realizado (`C21` — SQL Tuning Advisor y SQL Access Advisor):** Ejecuté completo el caso **`C21`** (`docs/bitacora/lab7/evidencia/casos/20261206T233833Z_C21_provocar.txt` a `20261206T233855Z_C21_observar.txt`). Aprendí cómo `DBMS_SQLTUNE` analiza una sentencia concreta proponiendo mejoras (estadísticas, perfiles SQL o reescritura) y cómo `DBMS_ADVISOR` (*SQL Access Advisor*) evalúa una carga completa para recomendar índices o confirmar la retención de los existentes (`RETAIN INDEX "T6"."IX_T6_C14_PEND"`), siempre como apoyo al diagnóstico del DBA y validando cada recomendación con su plan real.

@@ -1,0 +1,38 @@
+== EVIDENCIA alumno=E046 hora=2026-12-06T23:55:57Z origen=t6/salud
+== EVIDENCIA contenedor=435daffaaa01 dbid=1509902213 arranque=2026-12-06T19:37:31 scn=12801133
+== 1 · Carga frente a capacidad: AAS por minuto (V$CON_SYSMETRIC_HISTORY) y CPU_COUNT ==
+
+MINUT        AAS
+----- ----------
+23:51          0
+23:52          0
+23:53        .04
+23:54          0
+23:55        .02
+
+SEMAFORO
+----------------------------------------------------------------------------------------------------
+VERDE    AAS máximo 0 con CPU_COUNT 2: hay holgura
+== 2 · En qué se va el tiempo (ASH, muestras de 1 s de sesiones activas de esta PDB) ==
+
+WAIT_CLASS     EVENTO                                     MUESTRAS    PCT
+-------------- ---------------------------------------- ---------- ------
+CPU            ON CPU                                            3   75.0
+User I/O       db file sequential read                           1   25.0
+== 3 · Quién lo consume: SQL_ID y módulo con más muestras ==
+
+SQL_ID        MODULE           ACTION           MUESTRAS    PCT TEXTO
+------------- ---------------- -------------- ---------- ------ --------------------------------------------
+89dnvny92hurh sqlplus@435daffa                         1   25.0 SELECT COUNT(*) FROM DBA_TABLES WHERE OWNER
+              aa01 (TNS V1-V3)
+
+gt489n9anmj7n SYS_AUTO_STS_MOD RECREATE STS            1   25.0
+              ULE
+
+fh5ufah919kun DBMS_SCHEDULER   ORA$_ATSK_IVFI          1   25.0 select /*+ index(idl_sb4$ i_idl_sb41) */ pie
+                               BGGENT
+
+afcz0dh295hzp SYS_AUTO_STS_MOD CAPTURE_CURSOR          1   25.0
+              ULE              _CACHE
+
+-- Siguiente paso: con el SQL_ID de arriba, «t6 plan SQL_ID» (playbook PB-2). Con esperas de una sola clase, PB-1 rama 2.

@@ -3,3 +3,4 @@ backups/
 backups/
 scripts/ops/marca.sql
 scripts/t6/salidas/
+*.ora
