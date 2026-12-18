@@ -1,0 +1,21 @@
+== EVIDENCIA alumno=E046 hora=2026-12-18T22:41:29Z origen=t8/C09_solucionar
+== EVIDENCIA contenedor=435daffaaa01 dbid=1509902213 arranque=2026-12-18T22:17:57 scn=13823576
+
+==================== C09 · solucionar · SKIP LOCKED para la cola y DDL_LOCK_TIMEOUT para el cambio de esquema ====================
+  0.4  W2  | SQL> SELECT id_pago, importe FROM pago_pendiente WHERE estado = 'PENDIENTE' ORDER BY id_pago FOR UPDATE SKIP LOCKED;
+  0.4  W2  |    ID_PAGO    IMPORTE
+  0.4  W2  | ---------- ----------
+  0.5  W2  |          3         30
+  0.5  W2  |          4         40
+  0.5  W2  |          5         50
+  0.5  W2  |          6         60
+  0.5  W2  | 4 rows selected.
+  0.5  W2  | SQL> ROLLBACK;
+  0.5  W2  | Rollback complete.
+  0.9  DDL | SQL> ALTER SESSION SET ddl_lock_timeout = 60;
+  0.9  DDL | Session altered.
+  1.0  DDL | SQL> SET TIMING ON
+  1.0  DDL | SQL> ALTER TABLE pago_pendiente MODIFY (estado VARCHAR2(12));
+  5.7       -- El cobro termina (aquí se cierra su sesión): en ese instante el ALTER TABLE consigue la tabla
+  6.1  DDL | Table altered.
+  6.1  DDL | Elapsed: 00:00:05.16
