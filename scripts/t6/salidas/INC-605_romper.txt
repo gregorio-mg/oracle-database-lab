@@ -1,5 +1,0 @@
-== INC-605 · romper · alumno E046 · semilla 46
-
-Session altered.
-
-Roto: el informe de cestas abandonadas (módulo informes) ya no es el de ayer.
