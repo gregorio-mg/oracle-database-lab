@@ -1,0 +1,6 @@
+== Líneas base registradas (T6.LINEA_BASE) ==
+
+HORA     CASO ETIQUETA             SQL_ID         PLAN_HASH       EJEC     MS_EJEC  GETS_EJEC FILAS_EJEC MEJORA
+-------- ---- -------------------- ------------- ---------- ---------- ----------- ---------- ---------- ----------
+23:29:23 C17  ANTES                0dbx7196jdajy 2571571058       2034      146.48       4989          1 x1.0
+23:31:38 C17  DESPUES              53mx77snb43uw 2982358210      30477        0.12          5          1 x1220.7

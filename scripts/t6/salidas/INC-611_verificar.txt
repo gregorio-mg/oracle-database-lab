@@ -1,0 +1,7 @@
+== INC-611 · verificar · alumno E046 · semilla 46
+
+Session altered.
+
+OK    Incidente INC-611 roto para E046 (semilla 46) el 2026-12-06 23:57 · listado de Ciudad0738 / COM08
+OK    Clientes estimados en Ciudad0738 / COM08: 50 (reales 50)
+OK    Existe la extensión (CIUDAD, COMUNIDAD) con estadísticas

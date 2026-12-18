@@ -1,0 +1,8 @@
+== INC-605 · verificar · alumno E046 · semilla 46
+
+Session altered.
+
+OK    Incidente INC-605 roto para E046 (semilla 46) el 2026-12-06 23:48 · cesta con 196000 filas nuevas
+OK    Estadísticas de CESTA: 196100 filas frente a 196100 reales
+OK    El informe une con HASH JOIN (sin bucles anidados por cada cesta)
+INFO  Estadísticas de CESTA bloqueadas ahora: NO (válido si están al día; justifícalo en la bitácora)
